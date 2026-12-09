@@ -185,4 +185,42 @@ describe('AuthService', () => {
       expect(jwtServiceMock.signAsync).toHaveBeenCalledExactlyOnceWith({ sub: user.id });
     });
   });
+
+  describe('getUserProfileById', () => {
+    const userId = 'user-123';
+    const findUserProfileArgs = {
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        bggUsername: true,
+        email: true,
+        createdAt: true,
+      },
+    };
+
+    it('returns the user profile when the user exists', async () => {
+      const userProfile = {
+        id: userId,
+        name: 'Anton',
+        bggUsername: 'anton_the_great',
+        email: 'anton@example.com',
+        createdAt: new Date(),
+      };
+
+      prismaMock.user.findUnique.mockResolvedValueOnce(userProfile);
+
+      await expect(service.getUserProfileById(userId)).resolves.toEqual(userProfile);
+
+      expect(prismaMock.user.findUnique).toHaveBeenCalledExactlyOnceWith(findUserProfileArgs);
+    });
+
+    it('throws UnauthorizedException when the user does not exist', async () => {
+      prismaMock.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(service.getUserProfileById(userId)).rejects.toThrow(UnauthorizedException);
+
+      expect(prismaMock.user.findUnique).toHaveBeenCalledExactlyOnceWith(findUserProfileArgs);
+    });
+  });
 });

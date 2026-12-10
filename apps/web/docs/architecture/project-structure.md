@@ -79,11 +79,13 @@ MeepleHub/
 │   │   ├── src/
 │   │   │   ├── main.ts                      # bootstrap — listens on PORT (default 8080)
 │   │   │   ├── app.module.ts                # root module
-│   │   │   ├── app.controller.ts            # starter controller (GET /)
-│   │   │   ├── app.controller.spec.ts       # unit test (colocated)
-│   │   │   └── app.service.ts
+│   │   │   ├── auth/                         # registration, login, JWT strategy, protected profile
+│   │   │   ├── bgg/                          # typed BGG client and mock implementation
+│   │   │   ├── games/                        # games API and PostgreSQL cache
+│   │   │   └── prisma/                       # Prisma service and module
 │   │   ├── test/
-│   │   │   └── app.e2e-spec.ts              # e2e test (Supertest)
+│   │   │   ├── auth.e2e-spec.ts              # auth route tests (Supertest)
+│   │   │   └── games.e2e-spec.ts             # games route tests (Supertest)
 │   │   ├── .env.example                     # documents PORT
 │   │   ├── eslint.config.mjs                # shared base + type-aware no-floating-promises
 │   │   ├── nest-cli.json

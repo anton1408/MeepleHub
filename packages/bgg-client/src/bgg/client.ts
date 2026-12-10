@@ -16,11 +16,8 @@ function toNum(value: unknown): number | undefined {
 /**
  * Configuration for the real BGG client.
  *
- * NOTE: The BGG XML API2 requires registering an application with BoardGameGeek,
- * and every request must send a `User-Agent` header matching the registered
- * client name. This is still being evaluated (see the roadmap), so the real
- * client is scaffolded but not yet wired into the app — the mock client is used
- * first.
+ * The BGG XML API2 requires registering an application with BoardGameGeek.
+ * Requests send a `User-Agent` header matching the registered client name.
  */
 export type BggClientConfig = {
   /** Bearer token for the BGG API; sent as `Authorization: Bearer <token>`. Server-side only. */
@@ -39,8 +36,8 @@ const DEFAULT_USER_AGENT = 'MeepleHub/1.0';
 /**
  * Real BGG client backed by the XML API2.
  *
- * The XML parsing and endpoint wiring are intentionally left unimplemented until
- * the BGG application registration is approved. See {@link BggClientConfig}.
+ * The XML API2 responses are parsed and mapped to MeepleHub's BGG domain types.
+ * See {@link BggClientConfig} for the connection options.
  */
 export class BggHttpClient implements BggClient {
   private readonly apiToken?: string;
@@ -67,7 +64,7 @@ export class BggHttpClient implements BggClient {
 
     const items = parsed.items?.item ?? [];
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: type the raw BGG XML API2 response (see roadmap, Phase 5)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: define raw BGG XML API2 response types.
     const results: BggSearchResult[] = items.map((item: any) => ({
       id: String(item.id),
       name: item.name?.[0]?.value ?? '',
@@ -90,7 +87,7 @@ export class BggHttpClient implements BggClient {
     if (!item) return null;
 
     const names = item.name ?? [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: type the raw BGG XML API2 response (see roadmap, Phase 5)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: define raw BGG XML API2 response types.
     const primary = names.find((n: any) => n.type === 'primary') ?? names[0];
 
     return {

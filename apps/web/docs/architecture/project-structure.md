@@ -3,6 +3,8 @@
 > Snapshot of the **actual** repository layout (kept in sync with the tree on disk).
 > This is the source of truth for the file/folder structure — hand this to any tool or
 > agent that needs an accurate map of the monorepo.
+>
+> Backend setup, API contracts, Prisma instructions, and API test behavior are maintained in [`apps/api/README.md`](../../../api/README.md).
 
 ## Stack
 
@@ -10,9 +12,9 @@
 - **Web:** Next.js (App Router), React 19, Tailwind CSS v4, TanStack Query (client-side data).
 - **UI kit:** React + Tailwind + Shadcn UI (as a scaffolding source only — see conventions).
 - **API:** `@meeplehub/api` — NestJS 12 backend (Express, native ESM, Vitest + Supertest).
-- **BGG client:** `@meeplehub/bgg-client` — BGG XML API2 client (real + mock), consumed server-side by the web app.
+- **BGG clients:** the web app currently consumes `@meeplehub/bgg-client` server-side; the API has a temporary local copy in `apps/api/src/bgg/` until web migrates to the API.
 - **Storybook:** component workshop for the UI kit (Storybook 10, `@storybook/react-vite`, Tailwind v4, light/dark themes).
-- **i18n:** shared locale package (`en`, `uk`).
+- **i18n:** shared locale package with `en` and `uk` resources (not yet wired into the web UI).
 - **Tooling:** ESLint (flat config), Prettier, Husky (pre-commit: `check-types` + `format:check`), Vitest.
 
 ## Workspace layout
@@ -24,8 +26,8 @@ MeepleHub/
 │   │   ├── src/
 │   │   │   ├── app/
 │   │   │   │   ├── game/
-│   │   │   │   │   └── [id]/                # dynamic route — game details (RSC)
-│   │   │   │   │       ├── page.tsx         # server component, fetches via shared/api/bgg
+│   │   │   │   │   └── [id]/                # dynamic route — game details by BGG ID (RSC)
+│   │   │   │   │       ├── page.tsx         # server component, currently fetches via shared/api/bgg
 │   │   │   │   │       ├── loading.tsx
 │   │   │   │   │       └── not-found.tsx
 │   │   │   │   ├── layout.tsx
@@ -67,7 +69,7 @@ MeepleHub/
 │   │   │       ├── bgg-integration.md        # BGG client, mock/real switch, token security
 │   │   │       └── project-structure.md     # this file
 │   │   │
-│   │   ├── .env.example                     # env vars (BGG_USE_MOCK, BGG_API_TOKEN); .env.local is git-ignored
+│   │   ├── .env.example                     # web-side BGG_USE_MOCK/BGG_API_TOKEN; .env.local is git-ignored
 │   │   ├── next.config.ts
 │   │   ├── next-env.d.ts
 │   │   ├── postcss.config.mjs
@@ -86,7 +88,7 @@ MeepleHub/
 │   │   ├── test/
 │   │   │   ├── auth.e2e-spec.ts              # auth route tests (Supertest)
 │   │   │   └── games.e2e-spec.ts             # games route tests (Supertest)
-│   │   ├── .env.example                     # documents PORT
+│   │   ├── .env.example                     # PORT, DATABASE_URL, JWT_SECRET, BGG settings
 │   │   ├── eslint.config.mjs                # shared base + type-aware no-floating-promises
 │   │   ├── nest-cli.json
 │   │   ├── tsconfig.json                    # extends typescript-config/nestjs.json
@@ -120,10 +122,14 @@ MeepleHub/
 │   │   │   │   │   ├── UiButton.style.ts    # styles via `cva` (→ Tailwind Variants later)
 │   │   │   │   │   ├── UiButton.test.tsx    # the ONLY component with tests (demo)
 │   │   │   │   │   └── index.ts
-│   │   │   │   └── UiCard/
+│   │   │   │   ├── UiCard/
 │   │   │   │       ├── UiCard.tsx
 │   │   │   │       ├── UiCard.style.ts
 │   │   │   │       └── index.ts
+│   │   │   │   ├── UiInput/                 # input primitive
+│   │   │   │   └── UiAutocomplete/          # search autocomplete primitive
+│   │   │   ├── icons/
+│   │   │   │   └── index.ts
 │   │   │   ├── style/
 │   │   │   │   ├── index.css
 │   │   │   │   └── theme.css

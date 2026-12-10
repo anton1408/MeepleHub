@@ -3,8 +3,8 @@ import type { BggGame } from '../types';
 /**
  * Static fixture games for the mock BGG client.
  *
- * Used first, before the real BGG integration lands. Keyed by BGG id so the
- * mock client can resolve `getGame` in O(1).
+ * Used when the mock client is enabled for local development and tests. Keyed by
+ * BGG ID so the mock client can resolve `getGame` in O(1).
  */
 export const MOCK_GAMES: Record<string, BggGame> = {
   '13': {

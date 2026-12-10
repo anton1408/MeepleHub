@@ -1,8 +1,8 @@
 # MeepleHub API
 
-The MeepleHub API is a NestJS 12 application running on the Express platform. It provides game data backed by PostgreSQL, integrates with BoardGameGeek (BGG), and supports user registration.
+The MeepleHub API is a NestJS 12 application running on the Express platform. It provides PostgreSQL-backed game data, integrates with BoardGameGeek (BGG), and supports user registration, login, and JWT-protected profile access.
 
-The API is part of the [MeepleHub monorepo](../../README.md). Product and architecture documentation is available in [`apps/web/docs`](../web/docs/architecture/).
+The API is part of the [MeepleHub monorepo](../../README.md). This document is the source of truth for API setup, HTTP contracts, database setup, and API checks. Product and web architecture are documented in [`apps/web/docs/architecture`](../web/docs/architecture/).
 
 ## Current capabilities
 
@@ -10,7 +10,10 @@ The API is part of the [MeepleHub monorepo](../../README.md). Product and archit
 - Searches BGG and fetches game details through a typed BGG client. A mock client is available for local development.
 - Caches fetched game details in PostgreSQL and refreshes stale records. If BGG is unavailable, an existing cached record is returned; if no record exists, the API responds with `502 Bad Gateway`.
 - Registers users with validated input and Argon2 password hashing. Registration responses include only selected public user fields; the password hash is never returned.
+- Logs users in with email and password, issues a one-hour JWT access token, and exposes a protected `GET /auth/me` endpoint.
 - Uses Vitest for unit tests and Supertest for HTTP/e2e tests.
+
+The web app has not yet migrated to this API. CORS is not enabled in the API bootstrap; when adding direct browser requests, configure an explicit allowed web origin or use a Next.js server-side BFF/Route Handler. See the [web roadmap](../web/docs/architecture/roadmap.md).
 
 ## Requirements
 
@@ -36,6 +39,8 @@ corepack pnpm install
    On macOS or Linux, use `cp .env.example .env` and `cp apps/api/.env.example apps/api/.env`.
 
 2. Make sure `DATABASE_URL` in `apps/api/.env` uses the same username, password, database name, and host port as `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, and `POSTGRES_PORT` in the root `.env`. The examples use port `5433` on the host.
+
+   Set `JWT_SECRET` in `apps/api/.env` to a long, random value. The API requires it to sign and verify access tokens. Keep it private and never commit it. For local development, keep `BGG_USE_MOCK=1` unless you have configured a real BGG API token.
 
 3. Start PostgreSQL from the repository root:
 
@@ -69,6 +74,7 @@ The API reads its environment from `apps/api/.env` during local development. The
 | ------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `PORT`                    | `8080`                                                              | HTTP port used by the API.                                                                           |
 | `DATABASE_URL`            | `postgresql://meeplehub:...@localhost:5433/meeplehub?schema=public` | PostgreSQL connection string. Its credentials and host port must match the root Compose environment. |
+| `JWT_SECRET`              | generated local secret                                              | Secret used to sign and verify JWT access tokens; required at API startup.                           |
 | `BGG_USE_MOCK`            | `1`                                                                 | Set to `1` to use local BGG fixtures. Set to another value to use the real client.                   |
 | `BGG_API_TOKEN`           | empty in the example                                                | Required when the real BGG client is enabled.                                                        |
 | `BGG_GAME_CACHE_TTL_DAYS` | `30`                                                                | Number of days before cached game details are considered stale. Must be a positive integer.          |
@@ -121,6 +127,8 @@ Request body:
 
 The response contains the user's `id`, `email`, `name`, optional `bggUsername`, and `createdAt`. It does not include the password or password hash.
 
+Registration does not log the user in automatically. Send a separate login request to receive an access token.
+
 PowerShell example:
 
 ```powershell
@@ -140,11 +148,67 @@ Invoke-WebRequest `
   -UseBasicParsing
 ```
 
+### Login
+
+`POST /auth/login` returns HTTP `200 OK` when the credentials are valid. Email is trimmed and converted to lowercase. Invalid credentials return `401 Unauthorized` with a generic message.
+
+Request body:
+
+```json
+{
+  "email": "anton@example.com",
+  "password": "safePassword123"
+}
+```
+
+Successful response:
+
+```json
+{
+  "accessToken": "<signed-jwt>",
+  "user": {
+    "id": "<user-id>",
+    "email": "anton@example.com",
+    "name": "Anton",
+    "bggUsername": "anton_bgg",
+    "createdAt": "<iso-date>"
+  }
+}
+```
+
+The JWT contains the user ID in its `sub` claim and expires after one hour. Its payload is signed, not encrypted; do not put passwords, password hashes, or other secrets in it.
+
+### Current user
+
+`GET /auth/me` requires a valid bearer access token. It returns the authenticated user's public profile and responds with `401 Unauthorized` when the token is missing, invalid, expired, or no longer maps to a user.
+
+```http
+Authorization: Bearer <access-token>
+```
+
+Example PowerShell login followed by a request for the current user:
+
+```powershell
+$loginBody = @{
+  email = "anton@example.com"
+  password = "safePassword123"
+} | ConvertTo-Json -Compress
+
+$loginResponse = Invoke-RestMethod `
+  -Uri "http://localhost:8080/auth/login" `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body $loginBody
+
+$headers = @{ Authorization = "Bearer $($loginResponse.accessToken)" }
+Invoke-RestMethod -Uri "http://localhost:8080/auth/me" -Method Get -Headers $headers
+```
+
 ## Database
 
 Prisma schema: [`prisma/schema.prisma`](prisma/schema.prisma). Checked-in migrations are in [`prisma/migrations`](prisma/migrations/).
 
-The `Game` model keeps a MeepleHub identifier separate from the unique BGG ID and records when BGG data was last synchronized. The `User` model stores a unique email and an Argon2 password hash; user records are not yet connected to collections.
+The `Game` model keeps a MeepleHub identifier separate from the unique BGG ID and records when BGG data was last synchronized. The `User` model stores a unique email, an Argon2 password hash, and an optional BGG username. Users are not yet connected to game collections.
 
 Useful commands from the repository root:
 
@@ -166,19 +230,18 @@ pnpm --filter @meeplehub/api check-types
 pnpm --filter @meeplehub/api build
 ```
 
-Unit tests cover services, controllers, DTO validation, cache freshness, and BGG client provider selection. HTTP/e2e tests exercise API routes with Supertest. The games HTTP tests use a mocked service, so they verify routing and request validation rather than a full request through PostgreSQL and BGG.
+Unit tests cover services, controllers, DTO validation, cache freshness, and BGG client provider selection. HTTP/e2e tests exercise the games and auth routes with Supertest. These route tests use mocked services, so they verify HTTP routing, request validation, and JWT guard behavior rather than a full request through PostgreSQL and BGG. The `test:e2e` suite runs in GitHub Actions.
 
 ## Planned work
 
 The following items are planned and are **not part of the current API implementation yet**:
 
-- JWT-based access tokens, including the agreed automatic sign-in after registration.
-- Login, password verification, authentication guards, and protected routes.
 - User-owned game collections and collection management endpoints.
-- Connecting the Next.js application to the API and handling API state in the frontend.
-- Further security hardening, broader integration tests, and deployment.
+- OpenAPI/Swagger documentation for the current HTTP contracts.
+- Further authorization and security hardening, including a review of browser access-token handling.
+- Database-backed integration tests and deployment automation.
 
-See the [project roadmap](../web/docs/architecture/roadmap.md) for broader product plans.
+The web application has not yet migrated game search and game details from the direct BGG client to this API. See the [web roadmap](../web/docs/architecture/roadmap.md) for frontend integration plans.
 
 ## Package scripts
 

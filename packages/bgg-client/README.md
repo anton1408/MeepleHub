@@ -1,15 +1,17 @@
 # @meeplehub/bgg-client
 
-Data-access layer for MeepleHub. It exposes a **BoardGameGeek (BGG) client abstraction** with two interchangeable implementations behind a single `BggClient` interface:
+Shared BoardGameGeek (BGG) client package currently consumed by the web application. It exposes a **BGG client abstraction** with two interchangeable implementations behind a single `BggClient` interface:
 
-- **Mock client** (`MockBggClient`) — in-memory, backed by static fixtures. Used first during development so the app can be built without a live BGG integration.
-- **Real client** (`BggHttpClient`) — talks to the [BGG XML API2](https://boardgamegeek.com/wiki/page/BGG_XML_API2). Scaffolded but not fully implemented yet (see the roadmap); it already sends the required `User-Agent` header.
+- **Mock client** (`MockBggClient`) — in-memory, backed by static TypeScript fixtures for local development and tests.
+- **Real client** (`BggHttpClient`) — sends HTTP requests to the [BGG XML API2](https://boardgamegeek.com/wiki/page/BGG_XML_API2), parses XML responses, and maps them to MeepleHub domain types.
 
-Call sites depend only on the `BggClient` interface, so the real client can be swapped in without changing consumers.
+Call sites depend only on the `BggClient` interface, so the mock and real implementations can be swapped without changing consumers.
+
+> The NestJS API currently has its own local BGG client implementation. This duplication is intentional while the web app migrates its search and game-details requests to the API. Once web no longer imports this package for BGG access, the package can be reviewed for removal.
 
 ## Data — BGG ranks dump
 
-Some seed/mock data comes from BoardGameGeek's daily **board game ranks** data dump. This file is **not committed** to the repository — it is large (~11 MB, ~180k rows) and updated daily — so each developer downloads it locally.
+An optional local **board game ranks** data dump can be kept here for data exploration or future seeding. The current mock client uses the static fixtures in `src/bgg/mock/data.ts`; it does not load this CSV. The dump is **not committed** to the repository — it is large (~11 MB, ~180k rows) and updated daily — so each developer downloads it locally if needed.
 
 **1. Download the dump.** Grab `boardgames_ranks.csv` from BGG (you must be logged into a BGG account):
 

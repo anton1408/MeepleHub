@@ -1,12 +1,13 @@
-# BGG Integration
+# Web: Current BGG Integration
 
-> How MeepleHub talks to BoardGameGeek. Describes the client abstraction, the
-> mock/real switch, authentication, and the security model for the API token.
+> This document describes the web app's current direct integration with BoardGameGeek. Backend BGG configuration, API behavior, caching, and API credentials are documented in [`apps/api/README.md`](../../../api/README.md).
+
+> **Migration planned:** web search and game-details pages still use `packages/bgg-client` directly. They will move to the NestJS API so that PostgreSQL caching and BGG refresh behavior are owned by the backend. Until that migration is complete, the web BGG integration below describes the current implementation.
 
 ## Overview
 
-All board game data comes from the **BGG XML API2** (`https://boardgamegeek.com/xmlapi2`).
-The app never depends on BGG's wire format directly — it talks to a small client
+The current web search and game-details flows use the **BGG XML API2** (`https://boardgamegeek.com/xmlapi2`).
+Web features do not depend on BGG's wire format directly — they use a small client
 abstraction (`BggClient`) that returns MeepleHub's own domain types
 (`BggSearchResult`, `BggGame`). Two implementations fulfil that contract:
 
@@ -59,7 +60,7 @@ the domain types.
 - `getGame` returns `null` when BGG reports no item, which drives the `/game/[id]`
   `notFound()` → `not-found.tsx` path.
 
-## Authentication
+## BGG API token handling in the web app
 
 Requests are sent with two headers:
 

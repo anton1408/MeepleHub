@@ -1,145 +1,71 @@
 # Information Architecture
 
-## Purpose
+This document describes web routes and product navigation. API routes and their
+contracts are documented separately in [`apps/api/README.md`](../../../api/README.md).
 
-How the MeepleHub web app organizes its content, routes, and product areas.
+## Implemented web routes
 
-## Areas
+```txt
+/                 Minimal home page
+/game/[id]        Game details by numeric BGG ID
+```
 
-**Public** — help visitors discover games before connecting personal data.
+The shared header provides game search. Search results currently come through the
+web BGG client; the planned migration to the NestJS API is tracked in the
+[web roadmap](./roadmap.md).
 
-**Personal** — a user's own collection, plays, players, and statistics.
+The API already has `/auth/register`, `/auth/login`, and `/auth/me`, but web pages
+for registration and login have not been implemented.
 
-Public discovery routes are kept separate from personal routes.
-
-## Route Map
+## Planned route map
 
 ```txt
 # Public
-/                     Home
-/games                Games catalog
-/games/[gameId]       Game details
+/                     Product home and game discovery
+/games                Searchable game catalog
+/game/[bggId]         Game details
 
 # Personal
+/login                Sign in
+/register             Create an account
 /dashboard            Activity overview
-/collection           Owned games
+/collection           Owned games and wishlist
 /plays                Play sessions
 /plays/[playId]       Play details
 /players              Players
 /players/[playerId]   Player details
-/statistics           Stats & charts
-/wishlist             Wanted games
-/settings             App settings
+/statistics           Statistics
+/settings             Account and app settings
 ```
 
-> Auth routes (`/login`, `/register`) are not yet defined — see Notes.
-
-## Pages
-
-Each page lists its purpose and the key sections/features it holds.
+## Planned page responsibilities
 
 ### Home (`/`)
 
-Introduce the product, help discover games, and encourage sign-up.
-
-- Hero
-- Trending Games (Top 10)
-- Top Rated Games (Top 10)
-- Board Game Categories
-- Featured Artist
-- Featured Designer
-- Call To Action
+Introduce MeepleHub and make game search the main public action. Any catalog
+sections must be backed by real API data and clearly reflect the available API
+behavior.
 
 ### Games (`/games`)
 
-Browse and discover the full game catalog.
+Browse and discover games with search, filters, and sorting as the API supports
+those operations.
 
-- Search
-- Filters
-- Sorting
-- Categories
+### Game details (`/game/[bggId]`)
 
-### Game Details (`/games/[gameId]`)
+Show BGG-sourced details and, when implemented, the current user's collection state,
+play history, and actions such as adding the game to a collection or logging a play.
 
-Complete information about a single game.
+### Dashboard and personal pages
 
-- General Information
-- BGG Details
-- Personal Statistics
-- Play History
-- Collection Status
-- Actions: Add to Collection, Add to Wishlist, Log Play
+After authentication and collection/play features exist, provide an activity
+overview, collection management, play history, player records, and statistics.
 
-### Dashboard (`/dashboard`)
+## Navigation principles
 
-Personal overview of user activity.
-
-- Quick Actions
-- Collection Summary
-- Recent Plays
-- Most Played Games
-- Monthly Statistics
-
-### Collection (`/collection`)
-
-Manage owned games.
-
-- Search, Filters, Sorting
-- Favorite, Remove
-- Import from BGG
-
-### Plays (`/plays`)
-
-Manage play sessions.
-
-- Add, Edit, Delete Play
-- Filter, Search
-
-### Play Details (`/plays/[playId]`)
-
-View a single play session.
-
-- Game, Date, Location
-- Players & Scores
-- Winner, Duration
-
-### Players (`/players`)
-
-List of players the user tracks.
-
-- Add, Edit Player
-- Win Rate, Games Played, Favorite Games
-
-### Player Details (`/players/[playerId]`)
-
-Stats for a single player.
-
-- Win Rate
-- Play History
-- Favorite Games
-
-### Statistics (`/statistics`)
-
-Visualize user activity.
-
-- Overall, Games, Players
-- Timeline, Charts
-
-### Wishlist (`/wishlist`)
-
-Manage games the user wants to buy.
-
-### Settings (`/settings`)
-
-Configure the application.
-
-- BGG Import
-- Theme, Language
-- Profile
-
-## Notes
-
-- Keep route names domain-focused and stable.
-- Prefer feature folders for product logic and `app/` folders for routing.
-- Keep public discovery routes separate from personal dashboard routes.
-- **TODO:** decide on auth flow and add `/login` / `/register` routes.
+- Keep public discovery separate from user-specific data.
+- Use domain-focused, stable route names; make external identifiers such as `bggId`
+  explicit where they are used in a route.
+- Add a web route only when its user-facing flow is ready; API authentication does
+  not imply that matching web pages already exist.
+- Keep the route map aligned with the actual App Router folders.

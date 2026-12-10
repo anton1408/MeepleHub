@@ -53,7 +53,7 @@ export class BggHttpClient implements BggClient {
     const parsed = parser.parse(xml);
     const items = parsed.items?.item ?? [];
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: type the raw BGG XML API2 response (see roadmap, Phase 5)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: define raw BGG XML API2 response types.
     const results: BggSearchResult[] = items.map((item: any) => ({
       id: String(item.id),
       name: item.name?.[0]?.value ?? '',
@@ -74,7 +74,7 @@ export class BggHttpClient implements BggClient {
     if (!item) return null;
 
     const names = item.name ?? [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: type the raw BGG XML API2 response (see roadmap, Phase 5)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TODO: define raw BGG XML API2 response types.
     const primary = names.find((name: any) => name.type === 'primary') ?? names[0];
 
     return {

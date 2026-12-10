@@ -1,6 +1,6 @@
 # @meeplehub/ui-kit
 
-This is a React UI component package for MeepleHub, built on top of React, Tailwind CSS, and Shadcn UI.
+This is a shared React UI component package for MeepleHub, built with Tailwind CSS and Radix primitives. Shadcn CLI is used as a scaffolding source; generated components are adapted to the package's conventions before use.
 
 ## Adding new components
 

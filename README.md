@@ -4,7 +4,7 @@ MeepleHub is a pnpm/Turborepo monorepo.
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 24 or later (see `.node-version`)
 - pnpm 10.33.1 via Corepack
 
 Enable Corepack if needed:
@@ -32,7 +32,7 @@ packages/
 
 ## Backend API
 
-The NestJS API in `apps/api` is under active development. It currently provides a PostgreSQL-backed games API with BGG integration and user registration with input validation and Argon2 password hashing. JWT authentication and protected routes are planned next.
+The NestJS API in `apps/api` provides a PostgreSQL-backed games API with BGG integration, user registration and login, JWT authentication, and a protected current-user endpoint.
 
 See the [Backend API documentation](apps/api/README.md) for setup instructions, endpoint details, database migrations, tests, and current roadmap.
 
@@ -40,7 +40,7 @@ Dependency versions are centralized in `pnpm-workspace.yaml` using pnpm catalogs
 
 ## Product & Web Architecture
 
-Product vision, domain model, user flows, information architecture, and web application structure are documented in `apps/web/docs/architecture`:
+Product vision and web architecture are documented in `apps/web/docs/architecture`:
 
 - [Project Structure](apps/web/docs/architecture/project-structure.md) - actual repository layout and conventions
 - [Vision](apps/web/docs/architecture/vision.md) - product vision and goals

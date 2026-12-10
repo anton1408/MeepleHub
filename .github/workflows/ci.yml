@@ -30,8 +30,13 @@ jobs:
             cmd: lint
           - name: '🔷 Type Check'
             cmd: check-types
+            generate-prisma: true
           - name: '🧪 Unit Tests'
             cmd: test
+            generate-prisma: true
+          - name: '🌐 API E2E Tests'
+            cmd: --filter @meeplehub/api test:e2e
+            generate-prisma: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -51,7 +56,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Generate Prisma Client
-        if: matrix.cmd == 'check-types' || matrix.cmd == 'test'
+        if: matrix.generate-prisma
         run: pnpm --filter @meeplehub/api exec prisma generate
 
       # In CI vitest runs once and exits (it auto-detects the CI

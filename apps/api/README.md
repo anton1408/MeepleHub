@@ -107,6 +107,12 @@ curl.exe "http://localhost:8080/games/13"
 
 `curl.exe` is used in the examples because Windows PowerShell may define `curl` as an alias.
 
+### API documentation
+
+When the API is running locally, open the interactive Swagger UI at `http://localhost:8080/api`. The OpenAPI document is available at `http://localhost:8080/api-json`.
+
+The documentation describes the current games and auth endpoints, request parameters and bodies, response schemas, expected HTTP error statuses, and Bearer JWT authentication for `GET /auth/me`. To try the protected endpoint in Swagger UI, log in with `POST /auth/login`, copy the returned `accessToken`, click **Authorize**, and enter the token without the `Bearer ` prefix.
+
 ### Registration
 
 `POST /auth/register` creates a user and returns HTTP `201 Created` on success.
@@ -237,7 +243,6 @@ Unit tests cover services, controllers, DTO validation, cache freshness, and BGG
 The following items are planned and are **not part of the current API implementation yet**:
 
 - User-owned game collections and collection management endpoints.
-- OpenAPI/Swagger documentation for the current HTTP contracts.
 - Further authorization and security hardening, including a review of browser access-token handling.
 - Database-backed integration tests and deployment automation.
 
